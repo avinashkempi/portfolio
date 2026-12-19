@@ -1,45 +1,62 @@
-import { ArrowDown, ArrowUpRight, MapPin } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUpRight,
+  MapPin,
+  BrainCircuit,
+  PanelsTopLeft,
+  Server,
+  Database,
+  Cloud,
+} from "lucide-react";
 import { existsSync } from "node:fs";
-import { Assembly, Work, Capabilities } from "../components/showcase";
-import { competitors, finalists } from "../cases";
+import { Assembly } from "../components/showcase";
+import { finalists } from "../cases";
 import { portfolioData as data } from "../portfolio";
-import { Archive, Contact, History } from "../components/details";
+import { Projects, Contact } from "../components/details";
 import { sitePath } from "../lib/site";
+import Link from "next/link";
+
+const skills = [
+  [BrainCircuit, "AI & agents", "LangChain · Groq API · MCP"],
+  [PanelsTopLeft, "Web & mobile", "React · React Native · TypeScript"],
+  [Server, "Backend", "Node.js · Express · Python"],
+  [Database, "Data", "MongoDB · PostgreSQL"],
+  [Cloud, "Cloud", "AWS · Firebase · Render"],
+] as const;
 
 export default function Home() {
-  const profile = data.profile;
-  const resume = existsSync("public" + profile.resumeUrl)
-    ? profile.resumeUrl
-    : sitePath("/resume");
+  const { profile } = data;
+  const resume = sitePath(
+    existsSync("public" + profile.resumeUrl) ? profile.resumeUrl : "/resume",
+  );
   return (
-    <main id="main">
+    <main id="main" className="home">
       <div id="top" />
       <section className="hero wrap">
         <div className="intro">
           <div className="eyebrow name">
-            <i /> Avinash Kempi
+            <i />
+            {profile.name}
           </div>
           <h1>
-            I build AI
-            <br /> products that 
-            <br />
-            <em>ship.</em>
+            Full-Stack <em>AI Engineer</em>
           </h1>
           <p>
-            Full-Stack AI Engineer &amp; Forward Deployed Engineer turning
-            complex problems into production software.
+            I build AI agents and enterprise software as a Forward Deployed
+            Engineer, plus mobile apps for two school campuses I help run.
           </p>
-          <div className="actions">
-            <a href="#work" className="button primary">
-              Explore my work <ArrowDown size={18} />
-            </a>
-            <a href={resume} className="text-action">
-              Résumé <ArrowUpRight size={17} />
-            </a>
-          </div>
           <div className="location">
             <MapPin size={15} />
-            {profile.location} <span>·</span> Senior Consultant at Deloitte
+            {profile.location}
+            <span>·</span>Senior Consultant at Deloitte
+          </div>
+          <div className="actions">
+            <a className="button primary" href="#work">
+              View projects <ArrowDown size={17} />
+            </a>
+            <a className="text-action" href={resume}>
+              Résumé <ArrowUpRight size={17} />
+            </a>
           </div>
         </div>
         <Assembly />
@@ -47,16 +64,11 @@ export default function Home() {
       <div className="metrics wrap">
         {[
           ["8", "+", "Years in engineering", "experience"],
-          ["500", "+", "Production app users", "sgv-school-app"],
-          [
-            String(finalists.length),
-            "/" + competitors.length,
-            "Hackathon finalist",
-            "hackathons",
-          ],
-          ["3", "×", "Extra-Miler awards", "experience"],
-        ].map(([n, v, label, where]) => (
-          <a key={label} href={"#" + where}>
+          [data.projects.length, "", "Projects", "work"],
+          [finalists.length, "", "Hackathon finals", "hackathons"],
+          ["3", "×", "Extra-Miler awards", "recognition"],
+        ].map(([n, v, label, id]) => (
+          <a key={label} href={"#" + id}>
             <strong>
               {n}
               <em>{v}</em>
@@ -65,78 +77,118 @@ export default function Home() {
           </a>
         ))}
       </div>
-      <section className="section wrap" id="work">
-        <div className="eyebrow rule">Selected work</div>
-        <h2>
-          From the first conversation
-          <br /> to <em>production.</em>
-        </h2>
-        <Work />
-      </section>
-      <section className="section wrap" id="about">
-        <div className="eyebrow rule">About &amp; capabilities</div>
-        <h2>
-          I work across the
-          <br /> <em>entire system.</em>
-        </h2>
-        <p className="lead">
-          I’m Avinash, a full-stack engineer based in Bengaluru. At Deloitte I
-          build enterprise applications and AI agents. I also help run two
-          school campuses, where I build and support the software we use every
-          day.
-        </p>
-        <Capabilities />
+      <section className="wrap section" id="experience">
+        <h2>Skills &amp; experience</h2>
+        <div className="skills">
+          {skills.map(([Icon, title, tech]) => (
+            <div key={title}>
+              <Icon aria-hidden size={21} />
+              <h3>{title}</h3>
+              <p>{tech}</p>
+            </div>
+          ))}
+        </div>
         <details className="inventory">
-          <summary>Technical inventory</summary>
+          <summary>All technical skills</summary>
           {Object.entries(data.techStack.categories).map(([key, list]) => (
             <div className="inventory-line" key={key}>
               <strong>
-                {key.replace(/[A-Z]/g, (m) => " " + m.toLowerCase())}
+                {key
+                  .replace(/[A-Z]/g, (m) => " " + m.toLowerCase())
+                  .replace("ai ", "AI ")}
               </strong>
               <p>{list.join(" · ")}</p>
             </div>
           ))}
         </details>
-      </section>
-      <section className="wrap section" id="hackathons">
-        <div className="eyebrow rule">Hackathons</div>
-        <div className="two contests">
-          <div>
-            <h2>
-              Two entries.
-              <br />
-              Two finals.
-            </h2>
-            <div className="ratio">
-              {finalists.length}
-              <em>/{competitors.length}</em>
-            </div>
-            <p>
-              {Math.round((finalists.length / competitors.length) * 100)}%
-              finalist rate
-            </p>
-          </div>
-          <div>
-            {data.hackathons.map((h) => (
-              <article key={h.id}>
-                <div className="eyebrow">
-                  {h.date} {h.date && " · "}
-                  {h.badge}
+        <div className="rows">
+          {data.experience.map((job) => (
+            <details key={job.version} name="experience">
+              <summary>
+                <small>{job.period}</small>
+                <strong>
+                  {job.version === "ops" ? "SGV School" : job.company}
+                </strong>
+                <span>{job.role}</span>
+              </summary>
+              <div className="row-body">
+                <p>{job.summary}</p>
+                <ul>
+                  {job.highlights.map((h) => (
+                    <li key={h}>{h}</li>
+                  ))}
+                </ul>
+                <div className="stack">
+                  {job.techStack.map((t) => (
+                    <span key={t}>{t}</span>
+                  ))}
                 </div>
-                <h3>{h.name}</h3>
+                {data.projects
+                  .filter((p) =>
+                    job.version === "ops"
+                      ? p.company === "Personal / SGV School"
+                      : p.company === job.company,
+                  )
+                  .map((p) => (
+                    <Link
+                      key={p.id}
+                      className="text-action"
+                      href={"/work/" + p.id}
+                    >
+                      {p.title}
+                      <ArrowUpRight size={16} />
+                    </Link>
+                  ))}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
+      <Projects />
+      <section className="section wrap" id="recognition">
+        <h2>Recognition &amp; education</h2>
+        <div className="credentials">
+          <div id="hackathons">
+            <h3>Hackathons</h3>
+            {data.hackathons.map((h) => (
+              <details key={h.id}>
+                <summary>
+                  {h.name}
+                  <small>{[h.badge, h.date].filter(Boolean).join(" · ")}</small>
+                </summary>
                 <p>{h.description}</p>
                 {h.projectUrl && (
-                  <a href={h.projectUrl} className="text-action">
+                  <a className="text-action" href={h.projectUrl}>
                     Launch {h.projectTitle} <ArrowUpRight size={16} />
                   </a>
                 )}
-              </article>
+              </details>
+            ))}
+          </div>
+          <div>
+            <h3>Awards, credentials &amp; education</h3>
+            {data.awardsAndCertifications.map((a) => (
+              <details key={a.id}>
+                <summary>
+                  {a.title}
+                  <small>
+                    {[a.issuer, a.date].filter(Boolean).join(" · ")}
+                  </small>
+                </summary>
+                <p>{a.description}</p>
+              </details>
+            ))}
+            {data.education.map((e) => (
+              <div className="degree" key={e.degree}>
+                {e.degree} · {e.field}
+                <small>
+                  {e.institution} · {e.period} · {e.score}
+                </small>
+              </div>
             ))}
           </div>
         </div>
       </section>
-      <History />
-      <Archive />
       <Contact resume={resume} />
     </main>
   );

@@ -4,7 +4,7 @@ test("hero, navigation and content", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
-  await expect(page.locator("h1")).toContainText("I build AI");
+  await expect(page.locator("h1")).toContainText("Full-Stack AI Engineer");
   await expect(page.locator("canvas")).toHaveCount(0);
   await page.screenshot({ path: "test-results/compact.png" });
   await page.getByRole("button", { name: "Explore layers" }).click();
@@ -14,25 +14,38 @@ test("hero, navigation and content", async ({ page }) => {
   await page.screenshot({ path: "test-results/inspect.png" });
   await page.keyboard.press("Escape");
   await expect(page.locator("#layers")).toBeHidden();
-  await page.getByText("Explore my work").click();
+  await page.locator(".rows summary").nth(1).click();
+  await expect(page.locator(".rows details[open] a")).toHaveCount(4);
+  await page.getByText("View projects", { exact: true }).click();
   await expect(page.locator("#work h2")).toBeInViewport();
-  await page.locator(".pager a").nth(1).click();
-  await expect(page.locator("#sgv-school-app h3")).toBeInViewport();
-  await expect(page.locator(".pager a").nth(1)).toHaveAttribute(
-    "aria-current",
-    "step",
-  );
+  const cards = page.locator(".gallery .project");
+  await expect(cards).toHaveCount(10);
   await page.screenshot({ path: "test-results/project.png" });
-  await page.locator(".caplist button").nth(4).click();
-  await expect(page.locator(".reveal")).toContainText("Render");
-  await expect(page.locator(".ratio")).toHaveText("2/2");
-  await expect(page.locator(".archive details")).toHaveCount(7);
+  for (const [label, count] of [
+    ["enterprise", 7],
+    ["hackathon", 1],
+    ["personal", 2],
+    ["all", 10],
+  ] as const) {
+    await page
+      .locator(".filters button")
+      .filter({ hasText: new RegExp(label, "i") })
+      .click();
+    await expect(cards).toHaveCount(count);
+  }
   await page.locator("input").fill("angular");
-  await expect(page.locator(".archive details").first()).toContainText("CITI");
-  await page.locator("select").selectOption("personal");
+  await expect(cards.first()).toContainText("CITI");
+  await page
+    .locator(".filters button")
+    .filter({ hasText: /personal/i })
+    .click();
   await page.getByRole("button", { name: "Clear filters" }).click();
-  await page.locator(".archive summary").first().click();
-  await expect(page.locator(".archive .row-body").first()).toBeVisible();
+  await expect(cards).toHaveCount(10);
+  await page.locator("#citi-bank-loyalty").click();
+  await expect(
+    page.getByRole("heading", { name: "Architecture" }),
+  ).toBeVisible();
+  await page.getByText("All projects").click();
   await page.getByText("Just Saying Hi", { exact: true }).click();
   await expect(page.getByText("Email me")).toHaveAttribute(
     "href",
@@ -79,13 +92,14 @@ test("small screens and keyboard navigation", async ({ page }) => {
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.locator("nav a").first().click();
   await expect(page.locator("nav")).toBeHidden();
-  await page.locator(".stories a").first().click();
+  await page.locator(".gallery a").first().click();
   await page.locator("a[href='#walkthrough']").click();
   await page.getByRole("button", { name: "Architecture" }).click();
   await page.screenshot({ path: "test-results/mobile-step.png" });
   for (const path of [
     "/",
     "/resume",
+    "/work/horizon-pharma-amgen",
     "/work/whatelse",
     "/work/sgv-school-app",
     "/work/agco-shopfloor",

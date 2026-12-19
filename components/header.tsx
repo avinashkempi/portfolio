@@ -4,6 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+const sections = {
+  experience: "Skills & experience",
+  work: "Projects",
+  contact: "Contact",
+};
+
 export function Header({ resume }: { resume: string }) {
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState("");
@@ -11,7 +17,7 @@ export function Header({ resume }: { resume: string }) {
   useEffect(() => {
     setOpen(false);
     function scroll() {
-      const list = ["work", "about", "experience", "contact"];
+      const list = Object.keys(sections);
       setSection(
         path === "/"
           ? (list
@@ -56,24 +62,19 @@ export function Header({ resume }: { resume: string }) {
           </svg>
         </Link>
         <nav id="nav" className={open ? "open" : ""}>
-          {["Work", "About", "Experience"].map((label) => (
+          {Object.entries(sections).map(([id, label]) => (
             <Link
-              key={label}
-              aria-current={
-                section === label.toLowerCase() ? "location" : undefined
-              }
-              href={"/#" + label.toLowerCase()}
+              key={id}
+              aria-current={section === id ? "location" : undefined}
+              href={"/#" + id}
             >
               {label}
             </Link>
           ))}
-          <a href={resume} className="mobile-only">
-            Résumé
-          </a>
         </nav>
-        <Link className="pill talk" href="/#contact">
-          Let’s talk <ArrowUpRight size={17} />
-        </Link>
+        <a className="pill talk" href={resume}>
+          Résumé <ArrowUpRight size={17} />
+        </a>
         <button
           className="mobile-only menu"
           aria-label={open ? "Close navigation" : "Open navigation"}

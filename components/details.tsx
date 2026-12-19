@@ -5,92 +5,43 @@ import Link from "next/link";
 import { portfolioData as data } from "../portfolio";
 import { studies } from "../cases";
 
-export function History() {
-  return (
-    <section className="section wrap" id="experience">
-      <div className="eyebrow rule">Experience</div>
-      <h2>
-        Eight years of
-        <br />
-        <em>increasing ownership.</em>
-      </h2>
-      <div className="rows">
-        {data.experience.map((job) => (
-          <details key={job.version} name="experience">
-            <summary>
-              <small>{job.period}</small>
-              <strong>
-                {job.version === "ops" ? "SGV School" : job.company}
-              </strong>
-              <span>{job.role}</span>
-            </summary>
-            <div className="row-body">
-              <p>{job.summary}</p>
-              <ul>
-                {job.highlights.map((h) => (
-                  <li key={h}>{h}</li>
-                ))}
-              </ul>
-              {studies
-                .filter((s) =>
-                  job.version === "ops"
-                    ? s.scene === "school"
-                    : data.projects.find((p) => p.id === s.id)?.company ===
-                      job.company,
-                )
-                .map((s) => (
-                  <Link
-                    key={s.id}
-                    className="text-action"
-                    href={"/work/" + s.id}
-                  >
-                    {s.title} <ArrowUpRight size={16} />
-                  </Link>
-                ))}
-            </div>
-          </details>
-        ))}
-        <details className="inventory">
-          <summary>Recognition, certifications &amp; education</summary>
-          {data.awardsAndCertifications.map((a) => (
-            <div className="inventory-line" key={a.id}>
-              <strong>{a.title}</strong>
-              <p>{[a.issuer, a.date].filter(Boolean).join(" · ")}</p>
-            </div>
-          ))}
-          {data.education.map((e) => (
-            <div key={e.degree} className="inventory-line">
-              <strong>
-                {e.degree} · {e.field}
-              </strong>
-              <p>
-                {e.institution} · {e.period} · {e.score}
-              </p>
-            </div>
-          ))}
-        </details>
-      </div>
-    </section>
-  );
-}
+import { sitePath } from "../lib/site";
 
-export function Archive() {
+const categories = ["all", "enterprise", "personal", "hackathon"] as const;
+const projects = [...data.projects].sort(
+  (a, b) => Number(b.featured) - Number(a.featured),
+);
+
+export function Projects() {
   const [search, query] = useState("");
   const [category, filter] = useState("all");
-  const list = data.projects.filter(
-    (p) =>
-      !p.featured &&
-      (category === "all" || category === p.category) &&
-      [p.title, p.subtitle, p.company, ...p.techStack]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
+  const matches = projects.filter((p) =>
+    [p.title, p.subtitle, p.company, ...p.techStack]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
+  const list = matches.filter(
+    (p) => category === "all" || p.category === category,
   );
   return (
-    <section className="section wrap" id="archive">
-      <div className="eyebrow rule">Project archive</div>
+    <section className="section wrap" id="work">
+      <h2>Projects</h2>
       <div className="toolbar">
-        <h2>More work</h2>
+        <div className="filters" role="group" aria-label="Project category">
+          {categories.map((c) => (
+            <button
+              key={c}
+              aria-pressed={category === c}
+              onClick={() => filter(c)}
+            >
+              {c}{" "}
+              <span>
+                {matches.filter((p) => c === "all" || p.category === c).length}
+              </span>
+            </button>
+          ))}
+        </div>
         <div className="tools">
           <label>
             <Search size={17} />
@@ -102,56 +53,71 @@ export function Archive() {
               onChange={(e) => query(e.target.value)}
             />
           </label>
-          <select
-            aria-label="Project category"
-            value={category}
-            onChange={(e) => filter(e.target.value)}
-          >
-            <option value="all">All types</option>
-            <option value="enterprise">Enterprise</option>
-            <option value="personal">Personal</option>
-          </select>
         </div>
       </div>
-      <div className="rows archive">
-        {!list.length && (
-          <div className="empty">
-            <p>No matching projects.</p>
-            <button
-              className="pill"
-              onClick={() => {
-                query("");
-                filter("all");
-              }}
+      <span className="result-count" role="status">
+        {list.length} projects
+      </span>
+      {!list.length && (
+        <div className="empty">
+          <p>No matching projects.</p>
+          <button
+            className="pill"
+            onClick={() => {
+              query("");
+              filter("all");
+            }}
+          >
+            Clear filters <X size={16} />
+          </button>
+        </div>
+      )}
+      <div className="gallery">
+        {list.map((p) => {
+          const study = studies.find((s) => s.id === p.id);
+          const event = data.hackathons.find((h) => h.projectTitle === p.title);
+          return (
+            <Link
+              className="project"
+              key={p.id}
+              id={p.id}
+              href={"/work/" + p.id}
             >
-              Clear filters <X size={16} />
-            </button>
-          </div>
-        )}
-        {list.map((p) => (
-          <details key={p.id} name="archive">
-            <summary>
-              <strong>{p.title}</strong>
-              <span>{p.category}</span>
-              <span>{p.techStack.slice(0, 2).join(" · ")}</span>
-              <small>{p.period.split(" ").pop()}</small>
-            </summary>
-            <div className="row-body">
-              <p>{p.summary}</p>
-              <ul>
-                {p.impact.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-              <div className="eyebrow">Architecture</div>
-              <p>
-                {Object.values(p.architecture)
-                  .map((nodes) => nodes.join(" + "))
-                  .join(" → ")}
-              </p>
-            </div>
-          </details>
-        ))}
+              {study && (
+                <div
+                  className="preview"
+                  style={{
+                    backgroundImage:
+                      "url(" + sitePath("/" + study.scene + ".webp") + ")",
+                  }}
+                />
+              )}
+              <div className="card-content">
+                <div className="card-meta">
+                  <span>
+                    {p.category}
+                    {event && " · " + event.outcome}
+                  </span>
+                  <span>{p.status}</span>
+                </div>
+                <h3>{p.title}</h3>
+                <p>{p.subtitle}</p>
+                <div className="stack">
+                  {p.techStack.slice(0, 3).map((t) => (
+                    <span key={t}>{t}</span>
+                  ))}
+                  {p.techStack.length > 3 && (
+                    <span>+{p.techStack.length - 3}</span>
+                  )}
+                </div>
+                <div className="card-link">
+                  {study ? "View case study" : "View project"}
+                  <ArrowUpRight size={17} />
+                </div>
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </section>
   );
@@ -175,10 +141,7 @@ export function Contact({ resume = "/resume" }: { resume?: string }) {
   return (
     <footer className="wrap" id="contact">
       <div className="eyebrow rule">Get in touch</div>
-      <h2>
-        Have a difficult problem
-        <br /> <em>worth solving?</em>
-      </h2>
+      <h2>Let’s connect</h2>
       <p className="lead">
         I’m open to Forward Deployed Engineering, Applied AI and full-stack
         product opportunities.

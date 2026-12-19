@@ -22,6 +22,7 @@ const fs = require("node:fs");
     await page.waitForSelector(".stage .loaded canvas", { timeout: 45000 });
     await page.waitForTimeout(2400);
     await page.screenshot({ path: "/private/tmp/hero.png", scale: "css" });
+    const home = page.url();
     if (process.argv.includes("--render")) {
       for (const [key, selector] of Object.entries({
         assembly: "",
@@ -30,13 +31,11 @@ const fs = require("node:fs");
         factory: "agco-shopfloor",
       })) {
         if (selector)
-          await page
-            .locator("#" + selector)
-            .evaluate((el) =>
-              el.scrollIntoView({ block: "center", behavior: "instant" }),
-            );
+          await page.goto(
+            new URL("./work/" + selector + "/?renderPosters", home).href,
+          );
         const target = page.locator(
-          (selector ? ".project-stage" : ".stage") + " .loaded canvas",
+          (selector ? ".cover-art" : ".stage") + " .loaded canvas",
         );
         await target.waitFor();
         await page.waitForTimeout(2000);
@@ -62,6 +61,7 @@ const fs = require("node:fs");
         fs.writeFileSync("public/" + key + ".webp", Buffer.from(raw, "base64"));
       }
     }
+    if (page.url() !== home) await page.goto(home);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.waitForTimeout(1600);
